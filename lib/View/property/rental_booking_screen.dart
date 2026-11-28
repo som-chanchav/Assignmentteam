@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/hotel_model.dart';
 import '../../models/booking_model.dart';
 import '../../Controller/booking_controller.dart';
+import '../payment/payment_screen.dart';
 
 class RentalBookingScreen extends StatefulWidget {
   final HotelModel hotel;
@@ -57,10 +58,8 @@ class _RentalBookingScreenState extends State<RentalBookingScreen> {
     }
   }
 
-  Future<void> _submitBooking() async {
+  void _submitBooking() {
     if (!_formKey.currentState!.validate()) return;
-
-    setState(() => _isLoading = true);
 
     final totalPrice = widget.hotel.price * _selectedMonths;
 
@@ -82,68 +81,16 @@ class _RentalBookingScreenState extends State<RentalBookingScreen> {
       createdAt: DateTime.now(),
     );
 
-    try {
-      await _bookingController.createBooking(booking);
-
-      if (!mounted) return;
-
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE8F0EE),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.check_circle, color: Color(0xFF163A35), size: 54),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'ស្នើសុំជួលជោគជ័យ!',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'ទិន្នន័យត្រូវបានបញ្ជូនទៅកាន់ Firebase រួចរាល់។ ម្ចាស់ទីតាំងនឹងទាក់ទងមកអ្នកក្នុងពេលឆាប់ៗ។',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey.shade700, fontSize: 13, height: 1.5),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    Navigator.pop(context);
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF163A35),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  child: const Text('យល់ព្រម (Done)'),
-                ),
-              ),
-            ],
-          ),
+    // បន្តទៅកាន់ផ្ទាំង Payment (08 - 1 payment)
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PaymentScreen(
+          hotel: widget.hotel,
+          booking: booking,
         ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('❌ មានបញ្ហា: $e'), backgroundColor: Colors.red),
-      );
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
+      ),
+    );
   }
 
   @override
