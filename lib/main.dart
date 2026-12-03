@@ -32,7 +32,7 @@ class MyApp extends StatelessWidget {
       ),
       // បើកមើលផ្ទាំង House Detail (ផ្ទាំងកណ្តាល) ភ្លាមៗ
       // អ្នកអាចប្តូរទៅ OnboardingScreen() វិញបានគ្រប់ពេល
-      home: const PropertyDetailScreen(),
+      home: const OnboardingScreen(),
     );
   }
 }
