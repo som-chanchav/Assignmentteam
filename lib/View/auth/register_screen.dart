@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../Controller/auth_controller.dart';
 import '../../widgets/brand_house_logo.dart';
-import '../property/property_detail_screen.dart';
+import '../home/main_navigation_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -89,9 +89,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       );
 
-      // TODO: ប្ដូរទៅ MainNavigationScreen() ពេល Home Screen រួចរាល់
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const PropertyDetailScreen()),
+        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
         (route) => false,
       );
     } catch (e) {

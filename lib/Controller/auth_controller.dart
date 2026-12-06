@@ -97,6 +97,10 @@ class AuthController {
         return 'ទម្រង់អ៊ីមែលមិនត្រឹមត្រូវ';
       case 'weak-password':
         return 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៦ តួអក្សរ';
+      case 'operation-not-allowed':
+      case 'configuration-not-found':
+      case 'unknown':
+        return 'សូមបើកដំណើរការ Email/Password នៅក្នុង Firebase Console -> Authentication ជាមុនសិន';
       default:
         return 'មានបញ្ហា៖ $code';
     }
