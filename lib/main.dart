@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'View/home/main_navigation_screen.dart';
+import 'View/onboarding/onboarding_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,7 +29,7 @@ class MyApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFFF9F9F7),
         useMaterial3: true,
       ),
-      home: const MainNavigationScreen(),
+      home: const OnboardingScreen(),
     );
   }
 }
