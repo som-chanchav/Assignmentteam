@@ -15,6 +15,8 @@ class BookingModel {
   final double totalPrice;
   final String note;
   final String status; // 'pending', 'confirmed', 'cancelled'
+  final String paymentType; // 'pay_online', 'pay_at_hotel'
+  final String paymentMethod; // 'aba', 'acleda', 'card', 'cash_at_hotel'
   final DateTime createdAt;
 
   BookingModel({
@@ -32,6 +34,8 @@ class BookingModel {
     required this.totalPrice,
     required this.note,
     this.status = 'pending',
+    this.paymentType = 'pay_online',
+    this.paymentMethod = 'aba',
     required this.createdAt,
   });
 
@@ -58,6 +62,8 @@ class BookingModel {
           : 0.0,
       note: data['note'] ?? '',
       status: data['status'] ?? 'pending',
+      paymentType: data['paymentType'] ?? 'pay_online',
+      paymentMethod: data['paymentMethod'] ?? 'aba',
       createdAt: (data['createdAt'] is Timestamp)
           ? (data['createdAt'] as Timestamp).toDate()
           : DateTime.now(),
@@ -79,6 +85,8 @@ class BookingModel {
       'totalPrice': totalPrice,
       'note': note,
       'status': status,
+      'paymentType': paymentType,
+      'paymentMethod': paymentMethod,
       'createdAt': Timestamp.fromDate(createdAt),
     };
   }

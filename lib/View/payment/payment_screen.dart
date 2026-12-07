@@ -18,11 +18,12 @@ class PaymentScreen extends StatefulWidget {
 }
 
 class _PaymentScreenState extends State<PaymentScreen> {
+  String _bookingType = 'pay_online'; // 'pay_online' or 'pay_at_hotel'
   String _selectedMethod = 'aba'; // 'aba', 'acleda', 'card'
   bool _isProcessing = false;
   final BookingController _bookingController = BookingController();
 
-  void _showSuccessModal(BuildContext context) {
+  void _showSuccessModal(BuildContext context, {required bool isPayAtHotel}) {
     showModalBottomSheet(
       context: context,
       isDismissible: false,
@@ -32,7 +33,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         return Container(
           padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
           decoration: const BoxDecoration(
-            color: Color(0xFFFDF6F4), // ពណ៌ផ្កាឈូកខ្ចីបែប Soft ដូចក្នុង Figma 08 - 2
+            color: Color(0xFFFDF6F4),
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(28),
               topRight: Radius.circular(28),
@@ -46,7 +47,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 width: 72,
                 height: 72,
                 decoration: const BoxDecoration(
-                  color: Color(0xFF10B981), // Emerald Green
+                  color: Color(0xFF10B981),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -58,9 +59,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
               const SizedBox(height: 20),
 
               // 2. Heading
-              const Text(
-                'Payment Successful',
-                style: TextStyle(
+              Text(
+                isPayAtHotel ? 'ការកក់ផ្ទាល់បានជោគជ័យ!' : 'Payment Successful',
+                style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF1C1C1E),
@@ -70,7 +71,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
               // 3. Subheading
               Text(
-                'Thank you!',
+                isPayAtHotel
+                    ? 'សូមអរគុណ! អ្នកអាចទូទាត់ប្រាក់ផ្ទាល់នៅពេលចូលស្នាក់នៅ (Pay at Hotel)'
+                    : 'Thank you!',
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -125,15 +129,34 @@ class _PaymentScreenState extends State<PaymentScreen> {
   Future<void> _handlePayment() async {
     setState(() => _isProcessing = true);
 
+    final isPayAtHotel = _bookingType == 'pay_at_hotel';
+    final updatedBooking = BookingModel(
+      id: widget.booking.id,
+      hotelId: widget.booking.hotelId,
+      hotelName: widget.booking.hotelName,
+      hotelImage: widget.booking.hotelImage,
+      hotelPrice: widget.booking.hotelPrice,
+      hotelLocation: widget.booking.hotelLocation,
+      customerName: widget.booking.customerName,
+      customerPhone: widget.booking.customerPhone,
+      checkInDate: widget.booking.checkInDate,
+      duration: widget.booking.duration,
+      guestsCount: widget.booking.guestsCount,
+      totalPrice: widget.booking.totalPrice,
+      note: widget.booking.note,
+      status: isPayAtHotel ? 'pending' : 'confirmed',
+      paymentType: _bookingType,
+      paymentMethod: isPayAtHotel ? 'cash_at_hotel' : _selectedMethod,
+      createdAt: widget.booking.createdAt,
+    );
+
     try {
-      // រក្សាទុកទិន្នន័យកក់ និងទូទាត់ចូល Firebase
-      await _bookingController.createBooking(widget.booking);
+      await _bookingController.createBooking(updatedBooking);
 
       if (!mounted) return;
       setState(() => _isProcessing = false);
 
-      // បង្ហាញ Modal 08 - 2 Payment Successful
-      _showSuccessModal(context);
+      _showSuccessModal(context, isPayAtHotel: isPayAtHotel);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isProcessing = false);
@@ -149,6 +172,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   @override
   Widget build(BuildContext context) {
     const primaryColor = Color(0xFF163A35);
+    final isPayAtHotel = _bookingType == 'pay_at_hotel';
     final rentPrice = widget.booking.totalPrice > 0
         ? widget.booking.totalPrice
         : widget.hotel.price;
@@ -181,87 +205,175 @@ class _PaymentScreenState extends State<PaymentScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. Title: ជ្រើសរើសវិធីសាស្ត្រទូទាត់
+            // 1. Booking Type Selector: កក់តាម Payment (Pay Online) vs កក់ផ្ទាល់ (Pay at Hotel)
             const Text(
-              'ជ្រើសរើសវិធីសាស្ត្រទូទាត់',
+              'ជ្រើសរើសប្រភេទការកក់',
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF1C1C1E),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
 
-            // Option 1: ABA KHQR
-            _buildPaymentMethodTile(
-              id: 'aba',
-              title: 'ABA KHQR',
-              subtitle: 'ស្កេន QR ដើម្បីទូទាត់',
-              iconWidget: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF004F71), // ABA Blue
-                  borderRadius: BorderRadius.circular(8),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildBookingTypeCard(
+                    type: 'pay_online',
+                    title: 'កក់តាម Payment',
+                    subtitle: 'Pay Online',
+                    icon: Icons.qr_code_2_rounded,
+                  ),
                 ),
-                alignment: Alignment.center,
-                child: const Text(
-                  'ABA',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 11,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildBookingTypeCard(
+                    type: 'pay_at_hotel',
+                    title: 'កក់ផ្ទាល់',
+                    subtitle: 'Pay at Hotel',
+                    icon: Icons.storefront_rounded,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+
+            // 2. Payment Methods (Only when Pay Online is selected) OR Pay at Hotel Info
+            if (!isPayAtHotel) ...[
+              const Text(
+                'ជ្រើសរើសវិធីសាស្ត្រទូទាត់',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF1C1C1E),
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // Option 1: ABA KHQR
+              _buildPaymentMethodTile(
+                id: 'aba',
+                title: 'ABA KHQR',
+                subtitle: 'ស្កេន QR ដើម្បីទូទាត់',
+                iconWidget: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF004F71),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    'ABA',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
+              const SizedBox(height: 12),
 
-            // Option 2: ACLEDA
-            _buildPaymentMethodTile(
-              id: 'acleda',
-              title: 'ACLEDA ទាន់ចិត្ត',
-              subtitle: 'ធនាគារ អេស៊ីលីដា ភីអិលស៊ី',
-              iconWidget: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0D2554), // ACLEDA Navy
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.shield,
-                  color: Color(0xFFE5A823), // ACLEDA Gold
-                  size: 20,
+              // Option 2: ACLEDA
+              _buildPaymentMethodTile(
+                id: 'acleda',
+                title: 'ACLEDA ទាន់ចិត្ត',
+                subtitle: 'ធនាគារ អេស៊ីលីដា ភីអិលស៊ី',
+                iconWidget: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0D2554),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.shield,
+                    color: Color(0xFFE5A823),
+                    size: 20,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
+              const SizedBox(height: 12),
 
-            // Option 3: Credit/Debit Card
-            _buildPaymentMethodTile(
-              id: 'card',
-              title: 'កាតធនាគារ / ឥណទាន',
-              subtitle: 'Visa / Mastercard / JCB / UPI',
-              iconWidget: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade200,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.credit_card,
-                  color: Color(0xFF1C1C1E),
-                  size: 22,
+              // Option 3: Credit/Debit Card
+              _buildPaymentMethodTile(
+                id: 'card',
+                title: 'កាតធនាគារ / ឥណទាន',
+                subtitle: 'Visa / Mastercard / JCB / UPI',
+                iconWidget: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade200,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.credit_card,
+                    color: Color(0xFF1C1C1E),
+                    size: 22,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 28),
+            ] else ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0F7F5),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                      color: primaryColor.withValues(alpha: 0.3)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: primaryColor,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.payments_outlined,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'កក់ផ្ទាល់ (Pay at Hotel)',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF163A35),
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'មិនចាំបាច់បង់ប្រាក់ជាមុនទេ។ អ្នកអាចទូទាត់ប្រាក់ផ្ទាល់នៅទីតាំងស្នាក់នៅក្នុងថ្ងៃចូលស្នាក់នៅ។',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF3A4A46),
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 26),
 
-            // 2. Title: សេចក្ដីលម្អិតនៃការទូទាត់
+            // 3. Title: សេចក្ដីលម្អិតនៃការទូទាត់
             const Text(
               'សេចក្ដីលម្អិតនៃការទូទាត់',
               style: TextStyle(
@@ -282,7 +394,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
               ),
               child: Column(
                 children: [
-                  // Row 1: Rent Price
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -303,8 +414,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     ],
                   ),
                   const SizedBox(height: 10),
-
-                  // Row 2: Security Deposit
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -337,8 +446,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     ],
                   ),
                   const SizedBox(height: 10),
-
-                  // Row 3: Service Fee
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -359,14 +466,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     ],
                   ),
                   const Divider(height: 24),
-
-                  // Row 4: Total
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'តម្លៃសរុប',
-                        style: TextStyle(
+                      Text(
+                        isPayAtHotel ? 'ត្រូវបង់នៅថ្ងៃចូលស្នាក់នៅ' : 'តម្លៃសរុប',
+                        style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF1C1C1E),
@@ -385,9 +490,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 36),
+            const SizedBox(height: 30),
 
-            // Submit Button: បន្តការទូទាត់
+            // Submit Button
             SizedBox(
               width: double.infinity,
               height: 50,
@@ -410,9 +515,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           strokeWidth: 2,
                         ),
                       )
-                    : const Text(
-                        'បន្តការទូទាត់',
-                        style: TextStyle(
+                    : Text(
+                        isPayAtHotel ? 'បញ្ជាក់ការកក់ផ្ទាល់' : 'បន្តការទូទាត់',
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
@@ -420,6 +525,61 @@ class _PaymentScreenState extends State<PaymentScreen> {
               ),
             ),
             const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBookingTypeCard({
+    required String type,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+  }) {
+    final isSelected = _bookingType == type;
+    const primaryColor = Color(0xFF163A35);
+
+    return InkWell(
+      onTap: () => setState(() => _bookingType = type),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? primaryColor.withValues(alpha: 0.06)
+              : const Color(0xFFF8F9FA),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isSelected ? primaryColor : Colors.grey.shade200,
+            width: isSelected ? 1.8 : 1,
+          ),
+        ),
+        child: Column(
+          children: [
+            Icon(
+              icon,
+              color: isSelected ? primaryColor : Colors.grey.shade600,
+              size: 26,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: isSelected ? primaryColor : const Color(0xFF1C1C1E),
+              ),
+            ),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11,
+                color: Colors.grey.shade600,
+              ),
+            ),
           ],
         ),
       ),
