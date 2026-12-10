@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_language.dart';
+import '../../Controller/favorites_store.dart';
+import '../../theme/app_colors.dart';
 import '../../Controller/hotel_controller.dart';
 import '../../models/hotel_model.dart';
+import '../../models/demo_properties.dart';
+import '../../widgets/property_image.dart';
 import '../property/property_detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -11,7 +16,8 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  final HotelController _hotelController = HotelController();
+  late final FavoritesStore _favorites = FavoritesStore.current;
+  final _catalog = HotelController().watchCatalog();
   final TextEditingController _searchController = TextEditingController();
 
   String _selectedCategory = 'ទាំងអស់';
@@ -19,6 +25,8 @@ class _SearchScreenState extends State<SearchScreen> {
 
   final List<String> _categories = [
     'ទាំងអស់',
+    'ផ្ទះ',
+    'ខុនដូ',
     'វីឡា',
     'សណ្ឋាគារ',
     'រីសត',
@@ -33,10 +41,19 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF163A35);
+    const primaryColor = AppColors.primary;
+    final width = MediaQuery.sizeOf(context).width;
+    final columns = switch (width) {
+      < 310 => 1,
+      < 650 => 2,
+      < 920 => 3,
+      < 1150 => 4,
+      < 1450 => 5,
+      _ => 6,
+    };
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F9F7),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -49,21 +66,21 @@ class _SearchScreenState extends State<SearchScreen> {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.menu, color: Color(0xFF1C1C1E)),
-                      SizedBox(width: 14),
-                      Text(
+                      LocalizedText(
                         'ស្វែងរកផ្ទះ',
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1C1C1E),
+                          color: AppColors.text,
                         ),
                       ),
                     ],
                   ),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: primaryColor,
                       borderRadius: BorderRadius.circular(16),
@@ -72,7 +89,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       children: [
                         Icon(Icons.tune, color: Colors.white, size: 15),
                         SizedBox(width: 4),
-                        Text(
+                        LocalizedText(
                           'តម្រង',
                           style: TextStyle(color: Colors.white, fontSize: 12),
                         ),
@@ -90,9 +107,11 @@ class _SearchScreenState extends State<SearchScreen> {
                 controller: _searchController,
                 onChanged: (val) => setState(() => _searchQuery = val.trim()),
                 decoration: InputDecoration(
-                  hintText: 'ស្វែងរកតាមឈ្មោះ ឬទីតាំង...',
-                  hintStyle:
-                      TextStyle(color: Colors.grey.shade400, fontSize: 13),
+                  hintText: context.translate('ស្វែងរកតាមឈ្មោះ ឬទីតាំង...'),
+                  hintStyle: TextStyle(
+                    color: Colors.grey.shade400,
+                    fontSize: 13,
+                  ),
                   prefixIcon: const Icon(Icons.search, color: Colors.grey),
                   filled: true,
                   fillColor: Colors.white,
@@ -118,7 +137,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   final cat = _categories[index];
                   final isSelected = _selectedCategory == cat;
                   return ChoiceChip(
-                    label: Text(
+                    label: LocalizedText(
                       cat,
                       style: TextStyle(
                         fontSize: 12,
@@ -146,25 +165,33 @@ class _SearchScreenState extends State<SearchScreen> {
             // Results
             Expanded(
               child: StreamBuilder<List<HotelModel>>(
-                stream: _hotelController.getAllHotelsStream(),
+                stream: _catalog,
+                initialData: demoProperties,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(child: CircularProgressIndicator());
                   }
 
-                  var hotels = snapshot.data ?? [];
+                  var hotels = (snapshot.data ?? demoProperties)
+                      .where(
+                        (hotel) =>
+                            matchesPropertyCategory(hotel, _selectedCategory),
+                      )
+                      .toList();
                   if (_searchQuery.isNotEmpty) {
                     final q = _searchQuery.toLowerCase();
                     hotels = hotels
-                        .where((h) =>
-                            h.name.toLowerCase().contains(q) ||
-                            h.location.toLowerCase().contains(q))
+                        .where(
+                          (h) =>
+                              h.name.toLowerCase().contains(q) ||
+                              h.location.toLowerCase().contains(q),
+                        )
                         .toList();
                   }
 
                   if (hotels.isEmpty) {
                     return const Center(
-                      child: Text(
+                      child: LocalizedText(
                         'រកមិនឃើញលទ្ធផលទេ',
                         style: TextStyle(color: Colors.grey, fontSize: 15),
                       ),
@@ -173,9 +200,8 @@ class _SearchScreenState extends State<SearchScreen> {
 
                   return GridView.builder(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
                       childAspectRatio: 0.78,
@@ -200,9 +226,7 @@ class _SearchScreenState extends State<SearchScreen> {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => PropertyDetailScreen(hotel: hotel),
-          ),
+          MaterialPageRoute(builder: (_) => PropertyDetailScreen(hotel: hotel)),
         );
       },
       borderRadius: BorderRadius.circular(16),
@@ -223,14 +247,62 @@ class _SearchScreenState extends State<SearchScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Image.network(
-                hotel.imageUrl,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: Colors.grey.shade200,
-                  child: const Center(child: Icon(Icons.home)),
-                ),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image(
+                    image: propertyImage(hotel.imageUrl),
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: Colors.grey.shade200,
+                      child: const Center(child: Icon(Icons.home)),
+                    ),
+                  ),
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: ListenableBuilder(
+                      listenable: _favorites,
+                      builder: (context, child) {
+                        final selected = _favorites.contains(hotel.id);
+                        return IconButton.filled(
+                          tooltip: context.translate(
+                            selected
+                                ? 'ដកចេញពីបញ្ជីពេញចិត្ត'
+                                : 'រក្សាទុកក្នុងបញ្ជីពេញចិត្ត',
+                          ),
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: selected
+                                ? Colors.redAccent
+                                : AppColors.text,
+                          ),
+                          iconSize: 18,
+                          icon: Icon(
+                            selected ? Icons.favorite : Icons.favorite_border,
+                          ),
+                          onPressed: _favorites.isLoading
+                              ? null
+                              : () async {
+                                  final saved = await _favorites.setFavorite(
+                                    hotel,
+                                    !selected,
+                                  );
+                                  if (saved == null && context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: LocalizedText(
+                                          'មិនអាចរក្សាទុកចំណូលចិត្តបានទេ',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                },
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
             Padding(
@@ -238,7 +310,7 @@ class _SearchScreenState extends State<SearchScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  LocalizedText(
                     '\$${hotel.price.toStringAsFixed(0)}/ខែ',
                     style: TextStyle(
                       fontSize: 14,
@@ -247,7 +319,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  LocalizedText(
                     hotel.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -257,7 +329,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  LocalizedText(
                     hotel.location,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

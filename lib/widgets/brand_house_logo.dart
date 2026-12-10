@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
 
 /// Architectural house logo widget matching the Figma onboarding design
 class BrandHouseLogo extends StatelessWidget {
@@ -10,7 +11,7 @@ class BrandHouseLogo extends StatelessWidget {
   const BrandHouseLogo({
     super.key,
     this.size = 48.0,
-    this.primaryColor = const Color(0xFFC08A5E),
+    this.primaryColor = AppColors.accent,
     this.backgroundColor = const Color(0xFFFBF8F5),
     this.borderColor = const Color(0xFFEADCCB),
   });

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../Controller/hotel_controller.dart';
+import '../../l10n/app_language.dart';
+import '../../theme/app_colors.dart';
+import '../../Controller/favorites_store.dart';
 import '../../models/hotel_model.dart';
+import '../../widgets/property_image.dart';
 import '../property/property_detail_screen.dart';
 
 class FavoritesScreen extends StatefulWidget {
@@ -11,15 +14,14 @@ class FavoritesScreen extends StatefulWidget {
 }
 
 class _FavoritesScreenState extends State<FavoritesScreen> {
-  final HotelController _hotelController = HotelController();
-  final Set<String> _removedIds = {};
+  late final FavoritesStore _favorites = FavoritesStore.current;
 
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF163A35);
+    const primaryColor = AppColors.primary;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F9F7),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -29,20 +31,18 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               padding: EdgeInsets.fromLTRB(20, 16, 20, 14),
               child: Row(
                 children: [
-                  Icon(Icons.menu, color: Color(0xFF1C1C1E)),
-                  SizedBox(width: 14),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      LocalizedText(
                         'ផ្ទះដែលពេញចិត្ត',
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1C1C1E),
+                          color: AppColors.text,
                         ),
                       ),
-                      Text(
+                      LocalizedText(
                         'បញ្ជីផ្ទះដែលអ្នកបានរក្សាទុក',
                         style: TextStyle(fontSize: 12, color: Colors.grey),
                       ),
@@ -54,26 +54,42 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
             // Favorites List
             Expanded(
-              child: StreamBuilder<List<HotelModel>>(
-                stream: _hotelController.getPopularHotelsStream(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
+              child: ListenableBuilder(
+                listenable: _favorites,
+                builder: (context, child) {
+                  if (_favorites.isLoading) {
                     return const Center(child: CircularProgressIndicator());
                   }
 
-                  final hotels = (snapshot.data ?? [])
-                      .where((h) => !_removedIds.contains(h.id))
-                      .toList();
+                  final hotels = _favorites.hotels;
 
                   if (hotels.isEmpty) {
                     return const Center(
-                      child: Text(
+                      child: LocalizedText(
                         'មិនទាន់មានផ្ទះដែលពេញចិត្តទេ',
                         style: TextStyle(color: Colors.grey, fontSize: 15),
                       ),
                     );
                   }
 
+                  final isWide = MediaQuery.sizeOf(context).width >= 760;
+                  if (isWide) {
+                    return GridView.builder(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 14,
+                            mainAxisSpacing: 14,
+                            mainAxisExtent: 132,
+                          ),
+                      itemCount: hotels.length,
+                      itemBuilder: (context, index) {
+                        final hotel = hotels[index];
+                        return _buildFavoriteCard(hotel, primaryColor);
+                      },
+                    );
+                  }
                   return ListView.builder(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     itemCount: hotels.length,
@@ -96,9 +112,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => PropertyDetailScreen(hotel: hotel),
-          ),
+          MaterialPageRoute(builder: (_) => PropertyDetailScreen(hotel: hotel)),
         );
       },
       borderRadius: BorderRadius.circular(18),
@@ -120,8 +134,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
-              child: Image.network(
-                hotel.imageUrl,
+              child: Image(
+                image: propertyImage(hotel.imageUrl),
                 width: 88,
                 height: 88,
                 fit: BoxFit.cover,
@@ -141,7 +155,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
+                      LocalizedText(
                         '\$${hotel.price.toStringAsFixed(0)}/ខែ',
                         style: TextStyle(
                           fontSize: 15,
@@ -150,8 +164,20 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         ),
                       ),
                       InkWell(
-                        onTap: () {
-                          setState(() => _removedIds.add(hotel.id));
+                        onTap: () async {
+                          final saved = await _favorites.setFavorite(
+                            hotel,
+                            false,
+                          );
+                          if (saved == null && mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: LocalizedText(
+                                  'មិនអាចដកចំណូលចិត្តបានទេ',
+                                ),
+                              ),
+                            );
+                          }
                         },
                         child: const Icon(
                           Icons.favorite,
@@ -162,7 +188,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  LocalizedText(
                     hotel.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -174,11 +200,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.location_on,
-                          size: 13, color: Colors.grey),
+                      const Icon(
+                        Icons.location_on,
+                        size: 13,
+                        color: Colors.grey,
+                      ),
                       const SizedBox(width: 3),
                       Expanded(
-                        child: Text(
+                        child: LocalizedText(
                           hotel.location,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -193,22 +222,32 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      Icon(Icons.king_bed_outlined,
-                          size: 14, color: Colors.grey.shade600),
+                      Icon(
+                        Icons.king_bed_outlined,
+                        size: 14,
+                        color: Colors.grey.shade600,
+                      ),
                       const SizedBox(width: 4),
-                      Text(
+                      LocalizedText(
                         '${hotel.bedrooms} បន្ទប់',
                         style: TextStyle(
-                            fontSize: 11, color: Colors.grey.shade600),
+                          fontSize: 11,
+                          color: Colors.grey.shade600,
+                        ),
                       ),
                       const SizedBox(width: 12),
-                      Icon(Icons.bathtub_outlined,
-                          size: 14, color: Colors.grey.shade600),
+                      Icon(
+                        Icons.bathtub_outlined,
+                        size: 14,
+                        color: Colors.grey.shade600,
+                      ),
                       const SizedBox(width: 4),
-                      Text(
+                      LocalizedText(
                         '${hotel.bathrooms} បន្ទប់ទឹក',
                         style: TextStyle(
-                            fontSize: 11, color: Colors.grey.shade600),
+                          fontSize: 11,
+                          color: Colors.grey.shade600,
+                        ),
                       ),
                     ],
                   ),

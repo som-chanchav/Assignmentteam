@@ -9,6 +9,14 @@ class AuthController {
 
   User? get currentUser => _auth.currentUser;
 
+  Future<UserModel?> getCurrentUserProfile() async {
+    final uid = currentUser?.uid;
+    if (uid == null) return null;
+
+    final doc = await _usersCollection.doc(uid).get();
+    return doc.exists ? UserModel.fromFirestore(doc) : null;
+  }
+
   /// Register with Email & Password and save user profile + role to Firestore
   Future<UserModel> register({
     required String fullName,
@@ -36,6 +44,11 @@ class AuthController {
       );
 
       await _usersCollection.doc(uid).set(user.toMap());
+
+      // Firebase signs a newly registered user in automatically. Registration
+      // should finish on the login screen, so clear that session and require
+      // the user to log in explicitly.
+      await _auth.signOut();
       return user;
     } on FirebaseAuthException catch (e) {
       throw _mapAuthError(e.code);

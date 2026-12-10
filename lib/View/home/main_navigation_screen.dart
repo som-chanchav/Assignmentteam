@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_language.dart';
 
+import '../../theme/app_colors.dart';
+import '../../widgets/responsive_layout.dart';
 import '../bookings/my_bookings_screen.dart';
 import '../favorites/favorites_screen.dart';
 import '../profile/profile_screen.dart';
@@ -16,16 +19,30 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  static const Color _primaryColor = Color(0xFF163A35);
+  static const Color _unselectedColor = Color(0xFF758493);
+  static const int _searchIndex = 3;
+  static const int _favoritesIndex = 2;
+  static const int _bookingsIndex = 1;
+  static const _destinations = [
+    (Icons.home_outlined, Icons.home, 'ទំព័រដើម'),
+    (Icons.calendar_today_outlined, Icons.calendar_today, 'ការកក់'),
+    (Icons.favorite_border, Icons.favorite, 'ចំណូលចិត្ត'),
+    (Icons.search, Icons.search, 'ស្វែងរក'),
+    (Icons.person_outline, Icons.person, 'គណនី'),
+  ];
 
   late int _currentIndex;
 
-  static const List<Widget> _pages = [
-    HomeScreen(),
-    MyBookingsScreen(),
-    FavoritesScreen(),
-    SearchScreen(),
-    ProfileScreen(),
+  late final List<Widget> _pages = [
+    HomeScreen(
+      onSearchTap: () => _selectTab(_searchIndex),
+      onFavoritesTap: _showFavorites,
+      onBookingsTap: _showBookings,
+    ),
+    const MyBookingsScreen(),
+    const FavoritesScreen(),
+    const SearchScreen(),
+    ProfileScreen(onFavoritesTap: _showFavorites, onBookingsTap: _showBookings),
   ];
 
   /// Tabs are mounted on first visit so hidden tabs don't open Firestore
@@ -40,80 +57,122 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   void _selectTab(int index) {
+    if (index == _currentIndex) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _currentIndex = index;
       _visitedTabs.add(index);
     });
   }
 
+  void _showFavorites() => _selectTab(_favoritesIndex);
+
+  void _showBookings() => _selectTab(_bookingsIndex);
+
   @override
   Widget build(BuildContext context) {
+    final desktop = MediaQuery.sizeOf(context).width >= desktopLayoutBreakpoint;
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F9F7),
-      body: IndexedStack(
-        index: _currentIndex,
+      backgroundColor: Colors.transparent,
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var i = 0; i < _pages.length; i++)
-            _visitedTabs.contains(i) ? _pages[i] : const SizedBox.shrink(),
+          desktop ? _buildSidebar() : const SizedBox.shrink(),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final media = MediaQuery.of(context);
+                return MediaQuery(
+                  data: media.copyWith(
+                    size: Size(constraints.maxWidth, media.size.height),
+                  ),
+                  child: IndexedStack(
+                    index: _currentIndex,
+                    children: [
+                      for (var i = 0; i < _pages.length; i++)
+                        _visitedTabs.contains(i)
+                            ? _pages[i]
+                            : const SizedBox.shrink(),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
         ],
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(24),
-            topRight: Radius.circular(24),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 16,
-              offset: const Offset(0, -4),
-            ),
-          ],
-        ),
+      bottomNavigationBar: desktop ? null : _buildBottomNavigation(),
+    );
+  }
+
+  Widget _buildSidebar() {
+    return SizedBox(
+      width: 216,
+      child: Material(
+        color: Colors.white,
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildNavItem(
-                  index: 0,
-                  icon: Icons.home_outlined,
-                  activeIcon: Icons.home,
-                  label: 'ទំព័រដើម',
-                  activeColor: _primaryColor,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 20, 12, 16),
+            children: [
+              const ListTile(
+                leading: Icon(
+                  Icons.home_work_outlined,
+                  color: AppColors.primary,
                 ),
-                _buildNavItem(
-                  index: 1,
-                  icon: Icons.calendar_today_outlined,
-                  activeIcon: Icons.calendar_today,
-                  label: 'ការកក់',
-                  activeColor: _primaryColor,
+                title: Text(
+                  'House Rental',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
-                _buildNavItem(
-                  index: 2,
-                  icon: Icons.favorite_border,
-                  activeIcon: Icons.favorite,
-                  label: 'ចំណូលចិត្ត',
-                  activeColor: Colors.redAccent,
+              ),
+              const Divider(height: 22),
+              for (final (index, (icon, activeIcon, label))
+                  in _destinations.indexed)
+                ListTile(
+                  leading: Icon(index == _currentIndex ? activeIcon : icon),
+                  title: LocalizedText(label),
+                  selected: index == _currentIndex,
+                  selectedColor: AppColors.text,
+                  selectedTileColor: AppColors.primary.withValues(alpha: 0.18),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  onTap: () => _selectTab(index),
                 ),
-                _buildNavItem(
-                  index: 3,
-                  icon: Icons.search,
-                  activeIcon: Icons.search,
-                  label: 'ស្វែងរក',
-                  activeColor: _primaryColor,
-                ),
-                _buildNavItem(
-                  index: 4,
-                  icon: Icons.person_outline,
-                  activeIcon: Icons.person,
-                  label: 'គណនី',
-                  activeColor: _primaryColor,
-                ),
-              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomNavigation() {
+    return SafeArea(
+      minimum: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+      child: Align(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: Material(
+            color: const Color(0xFFFCFCFC),
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            elevation: 4,
+            shadowColor: const Color(0x2279674D),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  for (final (index, (icon, activeIcon, label))
+                      in _destinations.indexed)
+                    _buildNavItem(
+                      index: index,
+                      icon: icon,
+                      activeIcon: activeIcon,
+                      label: label,
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -126,32 +185,32 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     required IconData icon,
     required IconData activeIcon,
     required String label,
-    required Color activeColor,
   }) {
     final isSelected = _currentIndex == index;
-    return InkWell(
-      onTap: () => _selectTab(index),
-      borderRadius: BorderRadius.circular(14),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isSelected ? activeIcon : icon,
-              color: isSelected ? activeColor : Colors.grey.shade500,
-              size: 24,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? activeColor : Colors.grey.shade500,
+    final color = isSelected ? AppColors.primary : _unselectedColor;
+    return Expanded(
+      child: InkWell(
+        onTap: () => _selectTab(index),
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(isSelected ? activeIcon : icon, color: color, size: 21),
+              const SizedBox(height: 4),
+              LocalizedText(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                  color: color,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

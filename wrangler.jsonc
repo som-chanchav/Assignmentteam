@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "assignmentteam",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-07",
+  "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true,
+  "vars": {
+    "FIREBASE_PROJECT_ID": "assignmentteam",
+    "BAKONG_ACCOUNT_ID": "chanchav_som@bkrt"
+  }
+}

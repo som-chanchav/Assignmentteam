@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "dependencies": {
+    "bakong-khqr": "1.0.6",
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.0.0",
+    "qrcode": "^1.5.4"
+  }
+}

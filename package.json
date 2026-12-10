@@ -1,0 +1,10 @@
+{
+  "name": "assignmentteam-payment-worker",
+  "private": true,
+  "dependencies": {
+    "bakong-khqr": "1.0.6"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

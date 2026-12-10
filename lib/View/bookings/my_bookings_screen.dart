@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../widgets/property_image.dart';
+import '../../l10n/app_language.dart';
+import '../../theme/app_colors.dart';
 import '../../Controller/booking_controller.dart';
 import '../../models/booking_model.dart';
 
@@ -22,10 +25,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF163A35);
+    const primaryColor = AppColors.primary;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F9F7),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -35,21 +38,19 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
               child: Row(
                 children: [
-                  const Icon(Icons.menu, color: Color(0xFF1C1C1E)),
-                  const SizedBox(width: 14),
                   const Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        LocalizedText(
                           'ការកក់ផ្ទះរបស់អ្នក',
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF1C1C1E),
+                            color: AppColors.text,
                           ),
                         ),
-                        Text(
+                        LocalizedText(
                           'តាមដានស្ថានភាពការស្នើសុំជួលរបស់អ្នក',
                           style: TextStyle(fontSize: 12, color: Colors.grey),
                         ),
@@ -72,7 +73,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                   final f = _filters[index];
                   final isSelected = _selectedFilter == f['key'];
                   return ChoiceChip(
-                    label: Text(
+                    label: LocalizedText(
                       f['label']!,
                       style: TextStyle(
                         fontSize: 12,
@@ -108,25 +109,45 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                     return const Center(child: CircularProgressIndicator());
                   }
                   if (snapshot.hasError) {
-                    return Center(child: Text('Error: ${snapshot.error}'));
+                    return Center(
+                      child: LocalizedText('Error: ${snapshot.error}'),
+                    );
                   }
 
                   final allBookings = snapshot.data ?? [];
                   final filtered = _selectedFilter == 'all'
                       ? allBookings
                       : allBookings
-                          .where((b) => b.status == _selectedFilter)
-                          .toList();
+                            .where((b) => b.status == _selectedFilter)
+                            .toList();
 
                   if (filtered.isEmpty) {
                     return const Center(
-                      child: Text(
+                      child: LocalizedText(
                         'មិនទាន់មានការកក់នៅឡើយទេ',
                         style: TextStyle(color: Colors.grey, fontSize: 15),
                       ),
                     );
                   }
 
+                  final isWide = MediaQuery.sizeOf(context).width >= 760;
+                  if (isWide) {
+                    return GridView.builder(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 14,
+                            mainAxisSpacing: 14,
+                            mainAxisExtent: 174,
+                          ),
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) {
+                        final booking = filtered[index];
+                        return _buildBookingCard(booking, primaryColor);
+                      },
+                    );
+                  }
                   return ListView.builder(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     itemCount: filtered.length,
@@ -186,8 +207,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  booking.hotelImage,
+                child: Image(
+                  image: propertyImage(booking.hotelImage),
                   width: 72,
                   height: 72,
                   fit: BoxFit.cover,
@@ -207,7 +228,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
+                        LocalizedText(
                           '\$${booking.totalPrice.toStringAsFixed(0)}',
                           style: TextStyle(
                             fontSize: 15,
@@ -217,12 +238,14 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 4),
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: statusBg,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Text(
+                          child: LocalizedText(
                             statusLabel,
                             style: TextStyle(
                               fontSize: 11,
@@ -234,7 +257,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    LocalizedText(
                       booking.hotelName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -244,7 +267,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    LocalizedText(
                       '${booking.customerName} • ${booking.duration} ខែ',
                       style: TextStyle(
                         fontSize: 12,
@@ -263,7 +286,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 child: OutlinedButton.icon(
                   onPressed: () {},
                   icon: const Icon(Icons.phone, size: 16),
-                  label: const Text('ទំនាក់ទំនង', style: TextStyle(fontSize: 12)),
+                  label: const LocalizedText(
+                    'ទំនាក់ទំនង',
+                    style: TextStyle(fontSize: 12),
+                  ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: primaryColor,
                     side: BorderSide(color: Colors.grey.shade300),
@@ -277,8 +303,11 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 const SizedBox(width: 10),
                 IconButton(
                   onPressed: () => _bookingController.cancelBooking(booking.id),
-                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                  tooltip: 'បោះបង់ការកក់',
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    color: Colors.redAccent,
+                  ),
+                  tooltip: context.translate('បោះបង់ការកក់'),
                 ),
               ],
             ],

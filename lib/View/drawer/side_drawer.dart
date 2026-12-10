@@ -1,32 +1,50 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_language.dart';
+import '../../theme/app_colors.dart';
 
-import '../auth/login_screen.dart';
-import '../bookings/my_bookings_screen.dart';
-import '../favorites/favorites_screen.dart';
+import '../../Controller/auth_controller.dart';
+import '../../widgets/app_background.dart';
+import '../onboarding/onboarding_screen.dart';
 
-const Color _primary = Color(0xFF163A35);
-const Color _ink = Color(0xFF1C1C1E);
-const Color _muted = Color(0xFF8A8A8E);
+const Color _primary = AppColors.primary;
+const Color _ink = AppColors.text;
+const Color _muted = AppColors.muted;
 const Color _cream = Color(0xFFF6EDE2);
 const Color _line = Color(0xFFEFEFEA);
 
 /// Side menu shown from the home screen (Screen 05 in the spec).
 class AppSideDrawer extends StatelessWidget {
-  const AppSideDrawer({super.key});
+  const AppSideDrawer({
+    super.key,
+    required this.onFavoritesTap,
+    required this.onBookingsTap,
+  });
+
+  final VoidCallback onFavoritesTap;
+  final VoidCallback onBookingsTap;
 
   @override
   Widget build(BuildContext context) {
     return Drawer(
       width: 330,
       elevation: 0,
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.transparent,
+      clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.only(
           topRight: Radius.circular(28),
           bottomRight: Radius.circular(28),
         ),
       ),
-      child: const SafeArea(child: AccountMenuPanel(isInDrawer: true)),
+      child: AppBackground(
+        child: SafeArea(
+          child: AccountMenuPanel(
+            isInDrawer: true,
+            onFavoritesTap: onFavoritesTap,
+            onBookingsTap: onBookingsTap,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -35,12 +53,16 @@ class AppSideDrawer extends StatelessWidget {
 /// profile tab so both stay in sync.
 class AccountMenuPanel extends StatelessWidget {
   final bool isInDrawer;
+  final VoidCallback onFavoritesTap;
+  final VoidCallback onBookingsTap;
 
   /// Pushes the logout button to the bottom on tall screens.
   final bool fillHeight;
 
   const AccountMenuPanel({
     super.key,
+    required this.onFavoritesTap,
+    required this.onBookingsTap,
     this.isInDrawer = false,
     this.fillHeight = false,
   });
@@ -66,13 +88,13 @@ class AccountMenuPanel extends StatelessWidget {
           context,
           icon: Icons.calendar_today_outlined,
           title: 'ការកក់',
-          onTap: () => _push(context, const MyBookingsScreen()),
+          onTap: () => _openTab(context, onBookingsTap),
         ),
         _menuItem(
           context,
           icon: Icons.favorite_border,
           title: 'ចំណូលចិត្ត',
-          onTap: () => _push(context, const FavoritesScreen()),
+          onTap: () => _openTab(context, onFavoritesTap),
         ),
         _menuItem(
           context,
@@ -179,7 +201,7 @@ class AccountMenuPanel extends StatelessWidget {
             ],
           ),
           child: const Center(
-            child: Text(
+            child: LocalizedText(
               'C',
               style: TextStyle(
                 fontSize: 24,
@@ -197,7 +219,7 @@ class AccountMenuPanel extends StatelessWidget {
               Row(
                 children: [
                   const Flexible(
-                    child: Text(
+                    child: LocalizedText(
                       'Chang',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -213,7 +235,7 @@ class AccountMenuPanel extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 2),
-              const Text(
+              const LocalizedText(
                 'គណនីផ្ទាល់ខ្លួន',
                 style: TextStyle(fontSize: 11.5, color: _muted),
               ),
@@ -243,7 +265,7 @@ class AccountMenuPanel extends StatelessWidget {
   Widget _sectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 6, bottom: 6),
-      child: Text(
+      child: LocalizedText(
         title,
         style: const TextStyle(
           fontSize: 11,
@@ -280,7 +302,7 @@ class AccountMenuPanel extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
+                  child: LocalizedText(
                     title,
                     style: TextStyle(
                       fontSize: 14,
@@ -317,7 +339,7 @@ class AccountMenuPanel extends StatelessWidget {
             children: [
               Icon(Icons.logout, size: 18, color: Color(0xFFD64545)),
               SizedBox(width: 8),
-              Text(
+              LocalizedText(
                 'ចាកចេញ',
                 style: TextStyle(
                   fontSize: 14,
@@ -332,10 +354,9 @@ class AccountMenuPanel extends StatelessWidget {
     );
   }
 
-  void _push(BuildContext context, Widget screen) {
-    final navigator = Navigator.of(context);
-    if (isInDrawer) navigator.pop();
-    navigator.push(MaterialPageRoute(builder: (_) => screen));
+  void _openTab(BuildContext context, VoidCallback selectTab) {
+    if (isInDrawer) Navigator.of(context).pop();
+    selectTab();
   }
 
   void _showInfo(BuildContext context, String title, String message) {
@@ -358,7 +379,7 @@ class AccountMenuPanel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              LocalizedText(
                 title,
                 style: const TextStyle(
                   fontSize: 18,
@@ -367,7 +388,7 @@ class AccountMenuPanel extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              Text(
+              LocalizedText(
                 message,
                 style: const TextStyle(
                   fontSize: 13,
@@ -387,7 +408,7 @@ class AccountMenuPanel extends StatelessWidget {
                     ),
                   ),
                   onPressed: () => Navigator.of(sheetContext).pop(),
-                  child: const Text('យល់ព្រម'),
+                  child: const LocalizedText('យល់ព្រម'),
                 ),
               ),
             ],
@@ -398,7 +419,7 @@ class AccountMenuPanel extends StatelessWidget {
   }
 
   void _showLanguage(BuildContext context) {
-    var selected = 'ខ្មែរ';
+    final selected = Localizations.localeOf(context).languageCode;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.white,
@@ -407,89 +428,88 @@ class AccountMenuPanel extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                0,
-                20,
-                20 + MediaQuery.of(context).viewPadding.bottom,
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            0,
+            20,
+            20 + MediaQuery.of(sheetContext).viewPadding.bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(left: 4, bottom: 8),
+                child: LocalizedText(
+                  'ជ្រើសរើសភាសា',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: _ink,
+                  ),
+                ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(left: 4, bottom: 8),
-                    child: Text(
-                      'ជ្រើសរើសភាសា',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: _ink,
-                      ),
+              for (final (code, label) in const [
+                ('km', 'ខ្មែរ'),
+                ('en', 'English'),
+              ])
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  title: LocalizedText(
+                    label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: selected == code
+                          ? FontWeight.bold
+                          : FontWeight.w500,
+                      color: selected == code ? _primary : _ink,
                     ),
                   ),
-                  for (final language in const ['ខ្មែរ', 'English'])
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                      title: Text(
-                        language,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: selected == language
-                              ? FontWeight.bold
-                              : FontWeight.w500,
-                          color: selected == language ? _primary : _ink,
-                        ),
-                      ),
-                      trailing: Icon(
-                        selected == language
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_off,
-                        color: selected == language ? _primary : _muted,
-                        size: 20,
-                      ),
-                      onTap: () {
-                        setSheetState(() => selected = language);
-                        Navigator.of(sheetContext).pop();
-                      },
-                    ),
-                ],
-              ),
-            );
-          },
+                  trailing: Icon(
+                    selected == code
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
+                    color: selected == code ? _primary : _muted,
+                    size: 20,
+                  ),
+                  onTap: () {
+                    AppLanguage.select(code);
+                    Navigator.of(sheetContext).pop();
+                  },
+                ),
+            ],
+          ),
         );
       },
     );
   }
 
-  void _confirmLogout(BuildContext context) {
+  Future<void> _confirmLogout(BuildContext context) async {
     final navigator = Navigator.of(context, rootNavigator: true);
-    showDialog<bool>(
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: const Text(
+          title: const LocalizedText(
             'ចាកចេញពីគណនី?',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
-          content: const Text(
+          content: const LocalizedText(
             'តើអ្នកប្រាកដជាចង់ចាកចេញមែនទេ?',
             style: TextStyle(fontSize: 13, color: _muted),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('បោះបង់'),
+              child: const LocalizedText('បោះបង់'),
             ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text(
+              child: const LocalizedText(
                 'ចាកចេញ',
                 style: TextStyle(color: Color(0xFFD64545)),
               ),
@@ -497,13 +517,25 @@ class AccountMenuPanel extends StatelessWidget {
           ],
         );
       },
-    ).then((confirmed) {
-      if (confirmed != true) return;
-      if (isInDrawer) navigator.pop();
-      navigator.pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-        (route) => false,
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await AuthController().logout();
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: LocalizedText('មិនអាចចាកចេញបាន។ សូមព្យាយាមម្តងទៀត។'),
+        ),
       );
-    });
+      return;
+    }
+
+    if (!navigator.mounted) return;
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+      (route) => false,
+    );
   }
 }

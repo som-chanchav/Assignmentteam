@@ -43,12 +43,18 @@ class HotelModel {
 
   factory HotelModel.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>? ?? {};
+    return HotelModel.fromMap(doc.id, data);
+  }
+
+  factory HotelModel.fromMap(String id, Map<String, dynamic> data) {
     return HotelModel(
-      id: doc.id,
+      id: id,
       name: data['name'] ?? data['title'] ?? '',
       type: data['type'] ?? 'Hotel',
       price: (data['price'] is num) ? (data['price'] as num).toDouble() : 0.0,
-      rating: (data['rating'] is num) ? (data['rating'] as num).toDouble() : 0.0,
+      rating: (data['rating'] is num)
+          ? (data['rating'] as num).toDouble()
+          : 0.0,
       reviewsCount: data['reviewsCount'] ?? 0,
       location: data['location'] ?? '',
       address: data['address'] ?? '',
